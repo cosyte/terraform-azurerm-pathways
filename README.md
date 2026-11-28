@@ -119,7 +119,7 @@ module under `modules/` can also be used on its own; its README says what it nee
 │   └── <shape>/         one folder per deployment shape: see Examples below
 ├── docs-content/        the pages docs.cosyte.com renders: guides, a page per example, the reference
 ├── tests/               the root module's tests, and run.sh, which runs every module's
-└── scripts/             validate.sh, policy.sh, check-no-emdash.sh and docs.sh, run by the gate and CI
+└── scripts/             validate.sh, policy.sh and docs.sh, run by the gate and CI
 ```
 
 Each module has the same four files as the root, a README and a `tests/` folder of its own.
@@ -516,7 +516,7 @@ about your deployment: how you run it is yours to review.
 
 The organization's [contributing guide](https://github.com/cosyte/.github/blob/main/CONTRIBUTING.md)
 and [code of conduct](https://github.com/cosyte/.github/blob/main/CODE_OF_CONDUCT.md) apply here. The
-checks are in [CLAUDE.md](CLAUDE.md#gate) and run on every pull request. Tests plan against mocked
+checks are in [AGENTS.md](AGENTS.md#the-gate) and run on every pull request. Tests plan against mocked
 providers and never reach Azure. A new resource goes in the module for its concern, never at the
 root.
 
