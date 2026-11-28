@@ -1,0 +1,27 @@
+# Dependabot: the GitHub Actions in .github/workflows/, weekly, as one grouped pull request.
+#
+# The cooldown waits a day after a release before proposing it. Commit messages take the chore
+# prefix and the dependency scope, so a Dependabot title passes the pull request title check.
+#
+# The cosyte/.github reusable workflows are ignored: they are pinned to the commit of a published
+# reference and move by hand, every caller together. Dependabot would offer the newest commit on
+# that repository's main, which is not a published reference.
+#
+# There is no terraform entry. The module commits no lock file, and its provider constraints are
+# the range a caller may use, which a version bump would narrow.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 1
+    groups:
+      actions:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "cosyte/.github*"
+    commit-message:
+      prefix: chore
+      include: scope
