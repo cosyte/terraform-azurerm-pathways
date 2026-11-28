@@ -1,8 +1,10 @@
-# The module's checks. None needs an Azure credential: no job signs in to Azure, reads a secret or
-# declares an environment, so a run reaches the same answer on a fork, on a branch and on main.
+# The module's checks, the same commands as the gate in AGENTS.md. None needs an Azure credential:
+# no job signs in to Azure, reads a secret or declares an environment, so a run reaches the same
+# answer on a fork, on a branch and on main.
 #
 #   fmt            terraform fmt -check over the root, the modules, the examples and the tests
 #   validate       terraform init -backend=false and validate, in the root, each module and each example
+#                  (scripts/validate.sh), then the CLAUDE.md card check
 #   test           tests/run.sh: terraform test in the root, each module and each example, mocked
 #                  providers, plan only
 #   policy         scripts/policy.sh: tflint with the azurerm ruleset, and trivy config
@@ -65,6 +67,9 @@ jobs:
         env:
           TF_IN_AUTOMATION: "1"
         run: scripts/validate.sh
+      # The CLAUDE.md card check, from our shared toolchain, at an exact version.
+      - name: CLAUDE.md card check
+        run: npx --yes @cosyte/script-utils@0.1.16 claude-card
 
   test:
     name: test

@@ -516,7 +516,7 @@ about your deployment: how you run it is yours to review.
 
 The organization's [contributing guide](https://github.com/cosyte/.github/blob/main/CONTRIBUTING.md)
 and [code of conduct](https://github.com/cosyte/.github/blob/main/CODE_OF_CONDUCT.md) apply here. The
-checks are in [CLAUDE.md](CLAUDE.md#gate) and run on every pull request. Tests plan against mocked
+checks are in [AGENTS.md](AGENTS.md#the-gate) and run on every pull request. Tests plan against mocked
 providers and never reach Azure. A new resource goes in the module for its concern, never at the
 root.
 
