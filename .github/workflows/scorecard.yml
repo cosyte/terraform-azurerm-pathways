@@ -1,0 +1,26 @@
+# OpenSSF Scorecard, through the shared workflow in cosyte/.github, called at the published
+# reference every Cosyte repository uses (the full commit SHA, with the reference name in the
+# comment). It uploads the SARIF to the Security tab and publishes the score to the OpenSSF API,
+# which suits a public repository.
+#
+# No pull_request trigger: the analysis reads the default branch's settings, so its first run is
+# the push to main after this file merges.
+
+name: Scorecard
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "27 3 * * 2"
+
+permissions:
+  contents: read
+
+jobs:
+  scorecard:
+    permissions:
+      contents: read # resolve the reusable workflow
+      security-events: write # upload the SARIF to the Security tab
+      id-token: write # publish results to the OpenSSF API
+    uses: cosyte/.github/.github/workflows/scorecard.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
