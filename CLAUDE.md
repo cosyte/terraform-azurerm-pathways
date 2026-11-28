@@ -16,7 +16,7 @@ and checks its checksum instead:
 
 ```sh
 MISE_DISABLE_TOOLS=tflint mise exec -- terraform fmt -check -recursive
-scripts/check-no-emdash.sh
+npx --yes @cosyte/script-utils@0.1.16 no-emdash
 python3 -m unittest discover -s scripts -p 'test_*.py'
 MISE_DISABLE_TOOLS=tflint mise exec -- scripts/docs.sh --check
 MISE_DISABLE_TOOLS=tflint mise exec -- scripts/validate.sh
@@ -44,8 +44,8 @@ anything but a README.md (a shape not supported yet), and a test file that does 
 requires. None of them needs or reads an Azure credential.
 
 CI runs the same checks on every pull request: `fmt`, `validate`, `test`, `policy`, `actionlint` and
-`docs` (which adds the standard's own structure check, `cosyte-docs-content`) in `ci.yml`, `no-emdash` (the tracked files, the PR title and body, and the commit messages) in
-`no-emdash.yml`, and `pr-title` in `pr-title.yml`.
+`docs` (which adds the standard's own structure check, `cosyte-docs-content`) in `ci.yml`, `no-emdash` (the tracked files) and `no-emdash-messages` (the PR title and body, and the commit
+messages, never required) in `no-emdash.yml`, and `pr-title` in `pr-title.yml`.
 
 ## Releasing
 
