@@ -5,9 +5,9 @@
 #   fmt            terraform fmt -check over the root, the modules, the examples and the tests
 #   validate       terraform init -backend=false and validate, in the root, each module and each example
 #                  (scripts/validate.sh), then the CLAUDE.md card check
-#   test           tests/run.sh: terraform test in the root, each module and each example, mocked
+#   tf-test        tests/run.sh: terraform test in the root, each module and each example, mocked
 #                  providers, plan only
-#   policy         scripts/policy.sh: tflint with the azurerm ruleset, and trivy config
+#   tf-policy      scripts/policy.sh: tflint with the azurerm ruleset, and trivy config
 #   actionlint     every workflow file
 #   docs           docs-content/: scripts/docs.py's own tests, scripts/docs.sh --check (the reference of
 #                  every input and output, and every example's page and files, against the code), and
@@ -71,8 +71,8 @@ jobs:
       - name: CLAUDE.md card check
         run: npx --yes @cosyte/script-utils@0.1.16 claude-card
 
-  test:
-    name: test
+  tf-test:
+    name: tf-test
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -89,8 +89,8 @@ jobs:
       - name: terraform test, the root, each module and each example, mocked providers, plan only
         run: tests/run.sh
 
-  policy:
-    name: policy
+  tf-policy:
+    name: tf-policy
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
