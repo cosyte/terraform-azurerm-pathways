@@ -1,0 +1,34 @@
+# CodeQL, through the shared workflow in cosyte/.github, called at the published reference every
+# Cosyte repository uses (the full commit SHA, with the reference name in the comment).
+#
+# The languages are the ones this tree holds that CodeQL reads: `actions` for the workflows under
+# .github/workflows/, and `python` for scripts/*.py. Terraform and shell have no CodeQL analyzer.
+# Add a language here when the tree gains one, never one it lacks: an analysis that extracts no
+# source reports green over nothing.
+
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "27 3 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    permissions:
+      security-events: write # upload the SARIF to the Security tab
+      contents: read
+      actions: read
+    uses: cosyte/.github/.github/workflows/codeql.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
+    with:
+      languages: '["actions", "python"]'
