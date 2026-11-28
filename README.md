@@ -119,7 +119,7 @@ module under `modules/` can also be used on its own; its README says what it nee
 │   └── <shape>/         one folder per deployment shape: see Examples below
 ├── docs-content/        the pages docs.cosyte.com renders: guides, a page per example, the reference
 ├── tests/               the root module's tests, and run.sh, which runs every module's
-└── scripts/             validate.sh, policy.sh, check-no-emdash.sh and docs.sh, run by the gate and CI
+└── scripts/             validate.sh, policy.sh and docs.sh, run by the gate and CI
 ```
 
 Each module has the same four files as the root, a README and a `tests/` folder of its own.
