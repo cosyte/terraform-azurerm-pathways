@@ -306,7 +306,7 @@ run "plans_one_engine_with_a_warm_standby_and_a_zone_redundant_database" {
   }
 
   assert {
-    condition     = output.postgres.administrator_login == "pathways_admin"
+    condition     = output.postgres.database == "pathways"
     error_message = "The production example must make its PostgreSQL server."
   }
 
