@@ -85,7 +85,7 @@ variable "log_analytics_workspace_id" {
 }
 
 variable "database_url" {
-  description = "The engine's database URL, written to the database-url secret. Null with existing_database_url_secret_name, when the URL is a secret you put in the vault yourself."
+  description = "The engine's database URL, written to the database-url secret. With no database_password it is written as it is, and the secret's value is in the Terraform state, so pass a URL with no password in it, as the database module's database_url output is. Null with existing_database_url_secret_name, when the URL is a secret you put in the vault yourself."
   type        = string
   default     = null
   sensitive   = true
@@ -104,5 +104,34 @@ variable "existing_database_url_secret_name" {
   validation {
     condition     = nonsensitive(var.database_url == null) != (var.existing_database_url_secret_name == null)
     error_message = "Set database_url or existing_database_url_secret_name, one of the two: the module writes the database-url secret from the first, or reads the secret you put in the vault under the second."
+  }
+}
+
+variable "database_password" {
+  description = "The password to put into database_url, as an ephemeral value, such as the value of an ephemeral azurerm_key_vault_secret. The module writes the URL with the password through the secret's write-only value, so neither the plan nor the state holds either. Set with database_password_version; null, the default, writes database_url as it is."
+  type        = string
+  default     = null
+  ephemeral   = true
+  sensitive   = true
+}
+
+variable "database_password_version" {
+  description = "Set with database_password: Terraform writes the URL with the password only when this number changes, so raise it after the password changes. Null, the default, with no database_password."
+  type        = number
+  default     = null
+
+  validation {
+    condition     = (var.database_password_version == null) == (var.database_password == null)
+    error_message = "Set database_password and database_password_version together, or neither: the version says when to write the URL with the password."
+  }
+
+  validation {
+    condition     = var.database_password_version == null || try(var.database_password_version >= 1 && floor(var.database_password_version) == var.database_password_version, false)
+    error_message = "database_password_version must be a whole number, 1 or more."
+  }
+
+  validation {
+    condition     = var.database_password_version == null || nonsensitive(var.database_url != null && can(regex("^postgres(ql)?://[^:@/]+@", var.database_url)))
+    error_message = "With database_password, database_url must be a postgres:// URL with a user and no password, such as postgres://pathways_admin@<host>:5432/pathways: the module puts the password after the user."
   }
 }

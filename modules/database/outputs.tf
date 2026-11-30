@@ -19,17 +19,20 @@ output "database" {
 }
 
 output "administrator_login" {
-  description = "The administrator login. The password is only in database_url."
-  value       = azurerm_postgresql_flexible_server.this.administrator_login
+  description = "The password administrator's login, pathways_admin, with administrator_password_version. Null by default: the server has no password administrator."
+  value       = local.administrator_login
+}
+
+output "database_user" {
+  description = "The role the engine signs in as: engine_identity.principal_name by default, or pathways_admin with administrator_password_version."
+  value       = local.database_user
 }
 
 output "database_url" {
-  description = "The engine's database URL, with the generated administrator password in it. Store it as a secret, never as a plain value."
-  sensitive   = true
+  description = "The engine's database URL, postgres://<database_user>@<host>:5432/pathways. It never holds a password: with administrator_password_version, give the password and its version to the key_vault module as database_password and database_password_version, which writes the URL with the password into the vault through a write-only argument."
   value = format(
-    "postgres://%s:%s@%s:5432/%s",
-    azurerm_postgresql_flexible_server.this.administrator_login,
-    random_password.postgres.result,
+    "postgres://%s@%s:5432/%s",
+    urlencode(local.database_user),
     azurerm_postgresql_flexible_server.this.fqdn,
     azurerm_postgresql_flexible_server_database.pathways.name,
   )

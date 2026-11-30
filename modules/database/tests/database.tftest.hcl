@@ -18,6 +18,11 @@ variables {
 
   delegated_subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-example/providers/Microsoft.Network/virtualNetworks/vnet-example/subnets/snet-postgres"
   private_dns_zone_id = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-example/providers/Microsoft.Network/privateDnsZones/example.postgres.database.azure.com"
+
+  engine_identity = {
+    object_id      = "00000000-0000-0000-0000-000000000006"
+    principal_name = "id-pw-example"
+  }
 }
 
 run "defaults_are_private_and_encrypted_in_transit" {
@@ -64,14 +69,98 @@ run "defaults_are_private_and_encrypted_in_transit" {
   }
 
   assert {
-    condition     = output.database == "pathways" && output.administrator_login == "pathways_admin"
-    error_message = "The database and the administrator login must be the ones the engine uses."
+    condition     = output.database == "pathways"
+    error_message = "The database must be the one the engine uses."
+  }
+}
+
+run "defaults_to_entra_authentication_with_no_password" {
+  command = plan
+
+  assert {
+    condition     = azurerm_postgresql_flexible_server.this.authentication[0].password_auth_enabled == false
+    error_message = "Password authentication must be off unless a password is given."
   }
 
   assert {
-    condition     = random_password.postgres.special == false && random_password.postgres.length == 40
-    error_message = "The password must be 40 letters and digits, so it needs no escaping in the database URL."
+    condition     = azurerm_postgresql_flexible_server.this.administrator_password == null && azurerm_postgresql_flexible_server.this.administrator_password_wo_version == null
+    error_message = "With Entra authentication the server must be given no password."
   }
+
+  assert {
+    condition     = output.administrator_login == null
+    error_message = "With Entra authentication there is no password administrator."
+  }
+
+  assert {
+    condition     = azurerm_postgresql_flexible_server_active_directory_administrator.engine[0].object_id == var.engine_identity.object_id && azurerm_postgresql_flexible_server_active_directory_administrator.engine[0].principal_name == "id-pw-example" && azurerm_postgresql_flexible_server_active_directory_administrator.engine[0].principal_type == "ServicePrincipal"
+    error_message = "The engine's identity must be an Entra administrator of the server, so it can sign in with no password."
+  }
+
+  assert {
+    condition     = output.database_user == "id-pw-example"
+    error_message = "The engine must sign in as its identity."
+  }
+}
+
+run "a_password_reaches_the_server_only_through_a_write_only_argument" {
+  command = plan
+
+  variables {
+    engine_identity                = null
+    administrator_password         = "invented-example-password"
+    administrator_password_version = 3
+  }
+
+  assert {
+    condition     = azurerm_postgresql_flexible_server.this.authentication[0].password_auth_enabled && azurerm_postgresql_flexible_server.this.authentication[0].active_directory_auth_enabled
+    error_message = "With a password, password and Entra authentication must both be on."
+  }
+
+  assert {
+    condition     = azurerm_postgresql_flexible_server.this.administrator_login == "pathways_admin" && output.administrator_login == "pathways_admin" && output.database_user == "pathways_admin"
+    error_message = "With a password the engine must sign in as the password administrator."
+  }
+
+  assert {
+    condition     = azurerm_postgresql_flexible_server.this.administrator_password == null && azurerm_postgresql_flexible_server.this.administrator_password_wo_version == 3
+    error_message = "The password must reach the server only through the write-only argument, written again when password_version changes."
+  }
+
+  assert {
+    condition     = length(azurerm_postgresql_flexible_server_active_directory_administrator.engine) == 0
+    error_message = "With a password the engine's identity needs no Entra administrator role."
+  }
+}
+
+run "refuses_no_way_for_the_engine_to_sign_in" {
+  command = plan
+
+  variables {
+    engine_identity = null
+  }
+
+  expect_failures = [var.engine_identity]
+}
+
+run "refuses_a_password_version_with_no_password" {
+  command = plan
+
+  variables {
+    administrator_password_version = 1
+  }
+
+  expect_failures = [var.administrator_password_version]
+}
+
+run "refuses_a_password_with_no_version" {
+  command = plan
+
+  variables {
+    administrator_password = "invented-example-password"
+  }
+
+  expect_failures = [var.administrator_password_version]
 }
 
 run "entra_administrator_and_standby_when_named" {

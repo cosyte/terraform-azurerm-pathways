@@ -50,8 +50,10 @@ module "logs" {
   retention_days      = var.log_retention_days
 }
 
-# The PostgreSQL flexible server, private access only, and the database URL. None with
-# existing_postgres: the URL of a server you already run is a secret you put in the Key Vault.
+# The PostgreSQL flexible server, private access only, and the database URL. The engine signs in as
+# its managed identity with Microsoft Entra ID, with no password, unless
+# postgres.administrator_password_version turns a password on. None with existing_postgres: the URL
+# of a server you already run is a secret you put in the Key Vault.
 module "database" {
   source = "./modules/database"
   count  = var.postgres == null ? 0 : 1
@@ -70,6 +72,13 @@ module "database" {
   zone                           = var.postgres.zone
   high_availability_standby_zone = var.postgres.high_availability_standby_zone
   entra_administrator            = var.postgres.entra_administrator
+  administrator_password         = var.postgres_administrator_password
+  administrator_password_version = var.postgres.administrator_password_version
+
+  engine_identity = {
+    object_id      = module.identity.principal_id
+    principal_name = module.identity.name
+  }
 }
 
 # The Key Vault: the database URL secret, the identity's read role and the audit log.
@@ -88,6 +97,8 @@ module "key_vault" {
   secrets_reader_principal_id   = module.identity.principal_id
   log_analytics_workspace_id    = module.logs.id
   database_url                  = one(module.database[*].database_url)
+  database_password             = var.postgres_administrator_password
+  database_password_version     = try(var.postgres.administrator_password_version, null)
 
   existing_database_url_secret_name = try(var.existing_postgres.database_url_secret_name, null)
 }

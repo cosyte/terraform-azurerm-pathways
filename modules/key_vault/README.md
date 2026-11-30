@@ -25,12 +25,19 @@ module "key_vault" {
 
   secrets_reader_principal_id = "<the principal id of the identity the engine runs as>"
   log_analytics_workspace_id  = "<a Log Analytics workspace id>"
-  database_url                = var.database_url # sensitive
+  database_url                = "<postgres://user@host:5432/database, with no password>"
 }
 ```
 
 `database_url_secret_id` is ready only once the reader holds its role, so pass it to whatever reads
 the secret.
+
+`database_url` is written as the secret's value, so it is in the Terraform state: pass a URL with no
+password in it, as the `database` module's `database_url` output is. When the server needs a
+password, pass it as `database_password`, an ephemeral value, with `database_password_version`. The
+module puts the password into the URL after the user and writes the result through the secret's
+write-only value, so neither the plan nor the state holds it. Raise the version after the password
+changes.
 
 For a PostgreSQL server you already run, pass `existing_database_url_secret_name` in place of
 `database_url`: the name of a secret you put in the vault yourself, holding the URL. The module then

@@ -70,7 +70,7 @@ run "the_module_server_writes_its_own_secret" {
   command = plan
 
   assert {
-    condition     = output.postgres.administrator_login == "pathways_admin"
+    condition     = output.postgres.database == "pathways"
     error_message = "With postgres the module must make the PostgreSQL server."
   }
 

@@ -17,7 +17,7 @@ This page is generated from the code in `modules/key_vault/` by `scripts/docs.sh
 
 | Name | Version |
 | --- | --- |
-| `terraform` | `>= 1.9.0` |
+| `terraform` | `>= 1.11.0` |
 | `azurerm` | `>= 4.42.0, < 5.0.0` |
 
 ## Resources
@@ -32,7 +32,7 @@ This page is generated from the code in `modules/key_vault/` by `scripts/docs.sh
 
 ## Inputs
 
-13 inputs, 5 of them required. The required ones come first, then the rest by name.
+15 inputs, 5 of them required. The required ones come first, then the rest by name.
 
 ### `location`
 
@@ -116,11 +116,45 @@ The plan refuses a value that breaks this rule, with this message:
 
 - allowed\_ip\_ranges has no effect unless public\_network\_access\_enabled is true.
 
+### `database_password`
+
+Optional.
+
+The password to put into database\_url, as an ephemeral value, such as the value of an ephemeral azurerm\_key\_vault\_secret. The module writes the URL with the password through the secret's write-only value, so neither the plan nor the state holds either. Set with database\_password\_version; null, the default, writes database\_url as it is.
+
+Type:
+
+```hcl
+string
+```
+
+Default: `null`
+
+### `database_password_version`
+
+Optional.
+
+Set with database\_password: Terraform writes the URL with the password only when this number changes, so raise it after the password changes. Null, the default, with no database\_password.
+
+Type:
+
+```hcl
+number
+```
+
+Default: `null`
+
+The plan refuses a value that breaks one of these rules, with its message:
+
+- Set database\_password and database\_password\_version together, or neither: the version says when to write the URL with the password.
+- database\_password\_version must be a whole number, 1 or more.
+- With database\_password, database\_url must be a postgres:// URL with a user and no password, such as postgres://pathways\_admin@\<host\>:5432/pathways: the module puts the password after the user.
+
 ### `database_url`
 
 Optional.
 
-The engine's database URL, written to the database-url secret. Null with existing\_database\_url\_secret\_name, when the URL is a secret you put in the vault yourself.
+The engine's database URL, written to the database-url secret. With no database\_password it is written as it is, and the secret's value is in the Terraform state, so pass a URL with no password in it, as the database module's database\_url output is. Null with existing\_database\_url\_secret\_name, when the URL is a secret you put in the vault yourself.
 
 Type:
 

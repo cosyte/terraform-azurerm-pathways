@@ -1,12 +1,18 @@
 # database
 
 A PostgreSQL flexible server with private access only (a delegated subnet and a private DNS zone),
-TLS required at version 1.2 or later, password and Microsoft Entra authentication on, an optional
-Entra administrator and an optional zone-redundant standby, and the `pathways` database. It
-generates the administrator password and puts it in the `database_url` output, which is sensitive:
-store it as a secret, never as a plain value.
+TLS required at version 1.2 or later, an optional Entra administrator, an optional zone-redundant
+standby, and the `pathways` database.
 
-The password is in the Terraform state, so keep the state encrypted and private.
+By default Microsoft Entra authentication is on and password authentication off: `engine_identity`
+is made an Entra administrator of the server, and the `database_url` output signs in as it with no
+password. No password exists, so the state holds none. The engine cannot yet ask Entra ID for a
+token, so to run it on this server today, turn a password on: pass `administrator_password`, an
+ephemeral value such as one read from your own Key Vault with an ephemeral
+`azurerm_key_vault_secret`, and `administrator_password_version`. The password reaches the server
+only through a write-only argument, and `database_url` still holds none: give the password and its
+version to the `key_vault` module as `database_password` and `database_password_version`, which
+writes the URL with the password through a write-only value.
 
 To use it on its own:
 
@@ -20,6 +26,11 @@ module "database" {
 
   delegated_subnet_id = "<a subnet delegated to Microsoft.DBforPostgreSQL/flexibleServers>"
   private_dns_zone_id = "<a private DNS zone ending in .postgres.database.azure.com>"
+
+  engine_identity = {
+    object_id      = "<the engine's managed identity's principal id>"
+    principal_name = "<its name>"
+  }
 }
 ```
 

@@ -7,7 +7,7 @@ description: "Every input and output of the database module, generated from its 
 
 # The database module
 
-A PostgreSQL flexible server with private access only (a delegated subnet and a private DNS zone), TLS required at version 1.2 or later, password and Microsoft Entra authentication on, an optional Entra administrator and an optional zone-redundant standby, and the `pathways` database. It generates the administrator password and puts it in the `database_url` output, which is sensitive: store it as a secret, never as a plain value.
+A PostgreSQL flexible server with private access only (a delegated subnet and a private DNS zone), TLS required at version 1.2 or later, an optional Entra administrator, an optional zone-redundant standby, and the `pathways` database.
 
 Use it on its own with `source = "github.com/cosyte/terraform-azurerm-pathways//modules/database"`.
 
@@ -17,23 +17,22 @@ This page is generated from the code in `modules/database/` by `scripts/docs.sh`
 
 | Name | Version |
 | --- | --- |
-| `terraform` | `>= 1.9.0` |
+| `terraform` | `>= 1.11.0` |
 | `azurerm` | `>= 4.42.0, < 5.0.0` |
-| `random` | `>= 3.6.0, < 4.0.0` |
 
 ## Resources
 
 - `azurerm_postgresql_flexible_server.this`
+- `azurerm_postgresql_flexible_server_active_directory_administrator.engine`
 - `azurerm_postgresql_flexible_server_active_directory_administrator.this`
 - `azurerm_postgresql_flexible_server_configuration.require_secure_transport`
 - `azurerm_postgresql_flexible_server_configuration.ssl_min_protocol_version`
 - `azurerm_postgresql_flexible_server_database.pathways`
 - `data.azurerm_client_config.current`
-- `random_password.postgres`
 
 ## Inputs
 
-14 inputs, 5 of them required. The required ones come first, then the rest by name.
+17 inputs, 5 of them required. The required ones come first, then the rest by name.
 
 ### `delegated_subnet_id`
 
@@ -103,6 +102,39 @@ Type:
 string
 ```
 
+### `administrator_password`
+
+Optional.
+
+The password of the server's password administrator, pathways\_admin, as an ephemeral value: read it from your own Key Vault with an ephemeral azurerm\_key\_vault\_secret and pass its value. It reaches the server only through a write-only argument, so neither the plan nor the state holds it. Null, the default, keeps password authentication off. Set with administrator\_password\_version.
+
+Type:
+
+```hcl
+string
+```
+
+Default: `null`
+
+### `administrator_password_version`
+
+Optional.
+
+Turns password authentication on beside Microsoft Entra ID, and the engine then signs in with administrator\_password. Terraform writes the password to the server only when this number changes, so raise it after you change the secret. Null, the default, keeps password authentication off.
+
+Type:
+
+```hcl
+number
+```
+
+Default: `null`
+
+The plan refuses a value that breaks one of these rules, with its message:
+
+- administrator\_password\_version must be a whole number, 1 or more: the password is written again only when it changes.
+- Set administrator\_password and administrator\_password\_version together, or neither: the version turns password authentication on and the password is what it writes.
+
 ### `backup_retention_days`
 
 Optional.
@@ -121,11 +153,32 @@ The plan refuses a value that breaks this rule, with this message:
 
 - backup\_retention\_days must be from 7 to 35.
 
+### `engine_identity`
+
+Optional.
+
+The managed identity the engine and the migrate job run as: its principal id and its name. By default it is made a Microsoft Entra administrator of the server, and the database URL signs in as it with no password. Required unless administrator\_password\_version is set.
+
+Type:
+
+```hcl
+object({
+  object_id      = string
+  principal_name = string
+})
+```
+
+Default: `null`
+
+The plan refuses a value that breaks this rule, with this message:
+
+- Set engine\_identity, so the engine signs in with Microsoft Entra ID, or administrator\_password\_version with administrator\_password, for a password: the engine needs one way to sign in to the server.
+
 ### `entra_administrator`
 
 Optional.
 
-A Microsoft Entra principal made an administrator of the server. Null makes none; password and Entra authentication are both on either way.
+A Microsoft Entra principal made an administrator of the server, such as a group of the people who run it. Null makes none. Entra authentication is on either way.
 
 Type:
 
@@ -243,11 +296,11 @@ Default: `null`
 
 ## Outputs
 
-6 outputs, by name.
+7 outputs, by name.
 
 ### `administrator_login`
 
-The administrator login. The password is only in database\_url.
+The password administrator's login, pathways\_admin, with administrator\_password\_version. Null by default: the server has no password administrator.
 
 ### `database`
 
@@ -255,7 +308,11 @@ The database the engine uses.
 
 ### `database_url`
 
-The engine's database URL, with the generated administrator password in it. Store it as a secret, never as a plain value.
+The engine's database URL, postgres://\<database\_user\>@\<host\>:5432/pathways. It never holds a password: with administrator\_password\_version, give the password and its version to the key\_vault module as database\_password and database\_password\_version, which writes the URL with the password into the vault through a write-only argument.
+
+### `database_user`
+
+The role the engine signs in as: engine\_identity.principal\_name by default, or pathways\_admin with administrator\_password\_version.
 
 ### `fqdn`
 

@@ -58,8 +58,13 @@ run "the_composition_plans_with_the_defaults" {
   }
 
   assert {
-    condition     = output.postgres.database == "pathways" && output.postgres.administrator_login == "pathways_admin"
-    error_message = "The postgres output must come from the database module."
+    condition     = output.postgres.database == "pathways" && output.postgres.database_user == "id-pw-example" && output.postgres.administrator_login == null
+    error_message = "The postgres output must come from the database module: the engine signs in as the managed identity, and no password administrator exists by default."
+  }
+
+  assert {
+    condition     = module.database[0].database_user == module.identity.name
+    error_message = "The engine must sign in to the database as the identity the app runs as."
   }
 
   assert {
@@ -353,4 +358,51 @@ run "refuses_log_retention_under_30_days" {
   }
 
   expect_failures = [var.log_retention_days]
+}
+
+run "a_database_password_is_opt_in_and_write_only" {
+  command = plan
+
+  variables {
+    postgres = {
+      delegated_subnet_id            = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-example/providers/Microsoft.Network/virtualNetworks/vnet-example/subnets/snet-postgres"
+      private_dns_zone_id            = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-example/providers/Microsoft.Network/privateDnsZones/example.postgres.database.azure.com"
+      administrator_password_version = 2
+    }
+    postgres_administrator_password = "invented-example-password"
+  }
+
+  assert {
+    condition     = output.postgres.administrator_login == "pathways_admin" && output.postgres.database_user == "pathways_admin"
+    error_message = "With a password the engine must sign in as the password administrator."
+  }
+
+  assert {
+    condition     = module.database[0].administrator_login == "pathways_admin"
+    error_message = "The password version must reach the database module."
+  }
+}
+
+run "refuses_a_database_password_with_no_version" {
+  command = plan
+
+  variables {
+    postgres_administrator_password = "invented-example-password"
+  }
+
+  expect_failures = [var.postgres_administrator_password]
+}
+
+run "refuses_a_password_version_with_no_password" {
+  command = plan
+
+  variables {
+    postgres = {
+      delegated_subnet_id            = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-example/providers/Microsoft.Network/virtualNetworks/vnet-example/subnets/snet-postgres"
+      private_dns_zone_id            = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-example/providers/Microsoft.Network/privateDnsZones/example.postgres.database.azure.com"
+      administrator_password_version = 1
+    }
+  }
+
+  expect_failures = [var.postgres_administrator_password]
 }
