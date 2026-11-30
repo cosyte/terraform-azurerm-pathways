@@ -18,7 +18,7 @@ Add a `storage` block to the module call, with the blob private endpoint's subne
 
 ```hcl
 module "pathways" {
-  source = "github.com/cosyte/terraform-azurerm-pathways?ref=v0.0.1"
+  source = "github.com/cosyte/terraform-azurerm-pathways?ref=v0.1.0"
 
   # The other inputs, as before.
 
