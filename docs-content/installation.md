@@ -34,13 +34,13 @@ A Terraform module is not installed: a configuration names it in a `module` bloc
 
 ## The source line
 
-Until the module is published to a registry, name it on GitHub, at a release tag. `v0.0.1` is the
+Until the module is published to a registry, name it on GitHub, at a release tag. `v0.1.0` is the
 first; the [releases page](https://github.com/cosyte/terraform-azurerm-pathways/releases) lists
 each one with what changed.
 
 ```hcl
 module "pathways" {
-  source = "github.com/cosyte/terraform-azurerm-pathways?ref=v0.0.1"
+  source = "github.com/cosyte/terraform-azurerm-pathways?ref=v0.1.0"
 
   # The inputs: see the quickstart and the reference.
 }
@@ -51,7 +51,7 @@ Each module under `modules/` can also be used on its own, with a double slash be
 
 ```hcl
 module "database" {
-  source = "github.com/cosyte/terraform-azurerm-pathways//modules/database?ref=v0.0.1"
+  source = "github.com/cosyte/terraform-azurerm-pathways//modules/database?ref=v0.1.0"
 
   # Its inputs: see its page under Reference.
 }

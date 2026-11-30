@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (minor)
+## 0.1.0
 
 What a caller must change:
 

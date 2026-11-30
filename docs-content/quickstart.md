@@ -47,7 +47,7 @@ In `main.tf`, point the module at a release rather than at the clone:
 
 ```hcl
 module "pathways" {
-  source = "github.com/cosyte/terraform-azurerm-pathways?ref=v0.0.1"
+  source = "github.com/cosyte/terraform-azurerm-pathways?ref=v0.1.0"
 ```
 
 Then replace each placeholder id in `main.tf` with yours: the slot's `infrastructure_subnet_id`, the
