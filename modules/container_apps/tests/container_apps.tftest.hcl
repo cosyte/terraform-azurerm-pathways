@@ -29,6 +29,7 @@ variables {
   log_analytics_workspace_id = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/log-pw-example"
   key_vault_uri              = "https://kv-pw-example.vault.azure.net/"
   database_url_secret_id     = "https://kv-pw-example.vault.azure.net/secrets/database-url"
+  identity_client_id         = "00000000-0000-0000-0000-000000000006"
 }
 
 run "defaults_are_private_and_log_to_the_workspace" {
@@ -329,6 +330,72 @@ run "refuses_two_slots_on_one_subnet" {
   }
 
   expect_failures = [var.slots]
+}
+
+run "the_app_and_the_migrate_job_sign_in_as_the_identity" {
+  command = plan
+
+  assert {
+    condition = (
+      [for e in azapi_resource.app["blue"].body.properties.template.containers[0].env : try(e.value, null) if e.name == "AZURE_CLIENT_ID"] == ["00000000-0000-0000-0000-000000000006"] &&
+      [for e in azapi_resource.app["blue"].body.properties.template.containers[0].env : try(e.value, null) if e.name == "PATHWAYS_DATABASE_AUTH"] == ["password"]
+    )
+    error_message = "The app must get the identity's client id as AZURE_CLIENT_ID, with storage or without, and PATHWAYS_DATABASE_AUTH, password by default."
+  }
+
+  assert {
+    condition = (
+      [for e in azurerm_container_app_job.migrate["blue"].template[0].container[0].env : e.value if e.name == "AZURE_CLIENT_ID"] == ["00000000-0000-0000-0000-000000000006"] &&
+      [for e in azurerm_container_app_job.migrate["blue"].template[0].container[0].env : e.value if e.name == "PATHWAYS_DATABASE_AUTH"] == ["password"]
+    )
+    error_message = "The migrate job must get AZURE_CLIENT_ID and PATHWAYS_DATABASE_AUTH as the app does."
+  }
+}
+
+run "entra_sign_in_reaches_the_app_and_the_migrate_job" {
+  command = plan
+
+  variables {
+    database_auth = "entra"
+  }
+
+  assert {
+    condition     = [for e in azapi_resource.app["blue"].body.properties.template.containers[0].env : try(e.value, null) if e.name == "PATHWAYS_DATABASE_AUTH"] == ["entra"]
+    error_message = "With database_auth = entra the app must get PATHWAYS_DATABASE_AUTH=entra."
+  }
+
+  assert {
+    condition     = [for e in azurerm_container_app_job.migrate["blue"].template[0].container[0].env : e.value if e.name == "PATHWAYS_DATABASE_AUTH"] == ["entra"]
+    error_message = "With database_auth = entra the migrate job must get PATHWAYS_DATABASE_AUTH=entra."
+  }
+
+  assert {
+    condition     = output.database_auth == "entra"
+    error_message = "The database_auth output must be the sign-in kind the app and the job get."
+  }
+}
+
+run "refuses_an_unknown_database_auth" {
+  command = plan
+
+  variables {
+    database_auth = "token"
+  }
+
+  expect_failures = [var.database_auth]
+}
+
+run "refuses_the_module_s_own_variables_as_plain_variables" {
+  command = plan
+
+  variables {
+    environment_variables = {
+      AZURE_CLIENT_ID        = "00000000-0000-0000-0000-000000000007"
+      PATHWAYS_DATABASE_AUTH = "password"
+    }
+  }
+
+  expect_failures = [var.environment_variables]
 }
 
 run "refuses_the_database_url_as_a_plain_variable" {

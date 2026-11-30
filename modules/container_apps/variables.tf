@@ -225,6 +225,11 @@ variable "environment_variables" {
   }
 
   validation {
+    condition     = length(setintersection(keys(var.environment_variables), ["AZURE_CLIENT_ID", "PATHWAYS_DATABASE_AUTH"])) == 0
+    error_message = "AZURE_CLIENT_ID and PATHWAYS_DATABASE_AUTH are set by the module, from identity_client_id and database_auth; do not pass them as plain variables."
+  }
+
+  validation {
     condition     = !contains(keys(var.environment_variables), "PATHWAYS_DATABASE_URL")
     error_message = "PATHWAYS_DATABASE_URL is set by the module from Key Vault; do not pass it as a plain variable."
   }
@@ -297,6 +302,22 @@ variable "key_vault_uri" {
   validation {
     condition     = endswith(var.key_vault_uri, "/")
     error_message = "key_vault_uri must end in a slash, as a Key Vault's vault_uri does."
+  }
+}
+
+variable "identity_client_id" {
+  description = "The client id of the identity in identity_id. The app and the migrate job get it as AZURE_CLIENT_ID, so Azure's default chain signs in as that user-assigned identity: for the database with Microsoft Entra ID, and for Blob Storage."
+  type        = string
+}
+
+variable "database_auth" {
+  description = "How Pathways signs in to the database, given to the app and the migrate job as PATHWAYS_DATABASE_AUTH: password, with the login the database URL holds, or entra, with a Microsoft Entra ID token for the user the URL names. pathways.yaml reads it with auth: { env: PATHWAYS_DATABASE_AUTH, default: password } in its storage.postgres block."
+  type        = string
+  default     = "password"
+
+  validation {
+    condition     = contains(["password", "entra"], var.database_auth)
+    error_message = "database_auth must be password or entra, the two ways Pathways signs in to PostgreSQL."
   }
 }
 

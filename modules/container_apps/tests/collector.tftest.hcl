@@ -30,6 +30,7 @@ variables {
   log_analytics_workspace_id = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/log-pw-example"
   key_vault_uri              = "https://kv-pw-example.vault.azure.net/"
   database_url_secret_id     = "https://kv-pw-example.vault.azure.net/secrets/database-url"
+  identity_client_id         = "00000000-0000-0000-0000-000000000006"
 }
 
 run "without_a_collector_the_app_runs_the_engine_alone" {

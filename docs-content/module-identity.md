@@ -84,7 +84,7 @@ Default: `{}`
 
 ## Outputs
 
-3 outputs, by name.
+4 outputs, by name.
 
 ### `client_id`
 
@@ -93,6 +93,10 @@ The identity's client id.
 ### `id`
 
 The identity's resource id.
+
+### `name`
+
+The identity's name, id-\<name\>: the role it signs in to PostgreSQL as with Microsoft Entra ID.
 
 ### `principal_id`
 

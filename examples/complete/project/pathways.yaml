@@ -2,11 +2,13 @@
 # module sets every environment variable this file reads.
 
 # The module's PostgreSQL server, whose URL the app reads from the Key Vault. The server refuses a
-# connection without TLS.
+# connection without TLS. The module sets PATHWAYS_DATABASE_AUTH to entra, so the engine signs in
+# with a Microsoft Entra ID token as the app's identity, or to password when a password is on.
 storage:
   postgres:
     url: { env: PATHWAYS_DATABASE_URL }
     tls: {}
+    auth: { env: PATHWAYS_DATABASE_AUTH, default: password }
 
 # The master key, read from the Key Vault secret named in encryption_key_secrets.
 encryption:

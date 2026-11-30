@@ -5,6 +5,16 @@ locals {
   # the vault yourself for a server you already run.
   create_database_url_secret = var.existing_database_url_secret_name == null
   database_url_secret        = coalesce(var.existing_database_url_secret_name, "database-url")
+
+  # With a database password, the URL is written only through the secret's write-only value, with the
+  # password put after the user. urlencode writes a space as "+", which a URL's user part reads as a
+  # plus sign, so a space becomes %20; a "+" in the password is already %2B. Without a password, the
+  # URL holds none and is written as the secret's value.
+  database_password_url = var.database_password_version == null ? null : replace(
+    var.database_url,
+    "/^(postgres(?:ql)?://[^:@/]+)@/",
+    "$${1}:${replace(urlencode(var.database_password), "+", "%20")}@",
+  )
 }
 
 resource "azurerm_key_vault" "this" {
@@ -72,8 +82,11 @@ resource "azurerm_key_vault_secret" "database_url" {
   name         = local.database_url_secret
   key_vault_id = azurerm_key_vault.this.id
   content_type = "text/plain"
-  value        = var.database_url
   tags         = var.tags
+
+  value            = var.database_password_version == null ? var.database_url : null
+  value_wo         = local.database_password_url
+  value_wo_version = var.database_password_version
 
   depends_on = [azurerm_role_assignment.deployer_secrets_officer, azurerm_private_endpoint.key_vault]
 }

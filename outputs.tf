@@ -17,12 +17,14 @@ output "key_vault" {
 }
 
 output "postgres" {
-  description = "The PostgreSQL server's id, host name, database and administrator login. The password is only in the database-url secret. Null with existing_postgres: the module made no server."
+  description = "The PostgreSQL server's id, host name and database, the role the engine signs in as (database_user: the managed identity's name, or pathways_admin with a password), how it signs in (database_auth: entra, or password with one), and the password administrator's login (null unless postgres.administrator_password_version is set). No output holds a password. Null with existing_postgres: the module made no server."
   value = one([
     for d in module.database : {
       id                  = d.id
       fqdn                = d.fqdn
       database            = d.database
+      database_user       = d.database_user
+      database_auth       = local.database_auth
       administrator_login = d.administrator_login
     }
   ])

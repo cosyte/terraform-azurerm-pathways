@@ -34,7 +34,7 @@ This page is generated from the code in the repository root by `scripts/docs.sh`
 
 ## Inputs
 
-36 inputs, 4 of them required. The required ones come first, then the rest by name.
+37 inputs, 4 of them required. The required ones come first, then the rest by name.
 
 ### `location`
 
@@ -381,6 +381,7 @@ The plan refuses a value that breaks one of these rules, with its message:
 
 - Each environment variable name must be letters, digits and underscores, not starting with a digit.
 - PATHWAYS\_DATABASE\_URL is set by the module from Key Vault; do not pass it as a plain variable.
+- AZURE\_CLIENT\_ID and PATHWAYS\_DATABASE\_AUTH are set by the module on the app and the migrate job (the identity's client id, and entra or password); do not pass them as plain variables.
 
 ### `existing_postgres`
 
@@ -580,7 +581,7 @@ The plan refuses a value that breaks one of these rules, with its message:
 
 Optional.
 
-The PostgreSQL flexible server. It has private access only: delegated\_subnet\_id is a subnet delegated to Microsoft.DBforPostgreSQL/flexibleServers, and private\_dns\_zone\_id a private DNS zone ending in .postgres.database.azure.com linked to the virtual network. Password and Microsoft Entra authentication are both on; entra\_administrator, when set, makes that principal an Entra administrator of the server. Null with existing\_postgres, for a server you already run.
+The PostgreSQL flexible server. It has private access only: delegated\_subnet\_id is a subnet delegated to Microsoft.DBforPostgreSQL/flexibleServers, and private\_dns\_zone\_id a private DNS zone ending in .postgres.database.azure.com linked to the virtual network. Microsoft Entra authentication is on and password authentication off: the engine and the migrate job sign in as the module's managed identity, which is made an Entra administrator of the server, so no password exists for the Terraform state to hold. entra\_administrator, when set, makes that principal an Entra administrator too. administrator\_password\_version, with postgres\_administrator\_password, turns password authentication on beside Entra ID and the engine signs in with that password instead; Terraform writes it again only when the number changes. Null with existing\_postgres, for a server you already run.
 
 Type:
 
@@ -600,6 +601,7 @@ object({
     principal_name = string
     principal_type = string
   }))
+  administrator_password_version = optional(number)
 })
 ```
 
@@ -610,6 +612,25 @@ The plan refuses a value that breaks one of these rules, with its message:
 - postgres.backup\_retention\_days must be from 7 to 35.
 - postgres.private\_dns\_zone\_id must be a private DNS zone whose name ends in .postgres.database.azure.com.
 - postgres.entra\_administrator.principal\_type must be User, Group or ServicePrincipal.
+- postgres.administrator\_password\_version must be a whole number, 1 or more: the password is written again only when it changes.
+
+### `postgres_administrator_password`
+
+Optional.
+
+The database password, for when you need one: the value of an ephemeral azurerm\_key\_vault\_secret that reads it from a Key Vault you run. Set with postgres.administrator\_password\_version. It is ephemeral: it reaches the server and the database-url secret only through write-only arguments, so neither the plan nor the state holds it. Null, the default, keeps password authentication off.
+
+Type:
+
+```hcl
+string
+```
+
+Default: `null`
+
+The plan refuses a value that breaks this rule, with this message:
+
+- Set postgres\_administrator\_password and postgres.administrator\_password\_version together, or neither: the version turns password authentication on and the password is what it writes. With existing\_postgres, the password is in the URL you put in the vault, so set neither.
 
 ### `probes_port`
 
@@ -756,7 +777,7 @@ The MLLP ports each slot exposes.
 
 ### `postgres`
 
-The PostgreSQL server's id, host name, database and administrator login. The password is only in the database-url secret. Null with existing\_postgres: the module made no server.
+The PostgreSQL server's id, host name and database, the role the engine signs in as (database\_user: the managed identity's name, or pathways\_admin with a password), how it signs in (database\_auth: entra, or password with one), and the password administrator's login (null unless postgres.administrator\_password\_version is set). No output holds a password. Null with existing\_postgres: the module made no server.
 
 ### `slots`
 

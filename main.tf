@@ -2,10 +2,16 @@
 # Every module can also be used on its own; its README says what it needs.
 
 locals {
+  # How the engine and the migrate job sign in to the database: with Microsoft Entra ID on a server
+  # the module makes with no password, and with the password otherwise (one you turn on, or the URL
+  # of a server you already run).
+  database_auth = var.postgres != null && try(var.postgres.administrator_password_version, null) == null ? "entra" : "password"
+
   tags = merge(var.tags, { "pathways-module" = "terraform-azurerm-pathways" })
 
   # With storage on, what the app's channels read: the identity to sign in as (Azure's default chain
   # reads AZURE_CLIENT_ID for a user-assigned identity), the account and the containers. Never a key.
+  # container_apps sets AZURE_CLIENT_ID on the app and the job with or without storage.
   storage_app_environment = merge(concat([{}], [
     for s in module.storage : merge(
       {
@@ -50,8 +56,10 @@ module "logs" {
   retention_days      = var.log_retention_days
 }
 
-# The PostgreSQL flexible server, private access only, and the database URL. None with
-# existing_postgres: the URL of a server you already run is a secret you put in the Key Vault.
+# The PostgreSQL flexible server, private access only, and the database URL. The engine signs in as
+# its managed identity with Microsoft Entra ID, with no password, unless
+# postgres.administrator_password_version turns a password on. None with existing_postgres: the URL
+# of a server you already run is a secret you put in the Key Vault.
 module "database" {
   source = "./modules/database"
   count  = var.postgres == null ? 0 : 1
@@ -70,6 +78,13 @@ module "database" {
   zone                           = var.postgres.zone
   high_availability_standby_zone = var.postgres.high_availability_standby_zone
   entra_administrator            = var.postgres.entra_administrator
+  administrator_password         = var.postgres_administrator_password
+  administrator_password_version = var.postgres.administrator_password_version
+
+  engine_identity = {
+    object_id      = module.identity.principal_id
+    principal_name = module.identity.name
+  }
 }
 
 # The Key Vault: the database URL secret, the identity's read role and the audit log.
@@ -88,6 +103,8 @@ module "key_vault" {
   secrets_reader_principal_id   = module.identity.principal_id
   log_analytics_workspace_id    = module.logs.id
   database_url                  = one(module.database[*].database_url)
+  database_password             = var.postgres_administrator_password
+  database_password_version     = try(var.postgres.administrator_password_version, null)
 
   existing_database_url_secret_name = try(var.existing_postgres.database_url_secret_name, null)
 }
@@ -111,7 +128,9 @@ module "container_apps" {
   drain_seconds                      = var.drain_seconds
   cpu                                = var.cpu
   memory                             = var.memory
-  environment_variables              = merge(var.environment_variables, local.storage_app_environment)
+  environment_variables              = merge(var.environment_variables, { for k, v in local.storage_app_environment : k => v if k != "AZURE_CLIENT_ID" })
+  identity_client_id                 = module.identity.client_id
+  database_auth                      = local.database_auth
   encryption_key_secrets             = var.encryption_key_secrets
   container_registry_server          = var.container_registry_server
   app_start_args                     = var.app_start_args

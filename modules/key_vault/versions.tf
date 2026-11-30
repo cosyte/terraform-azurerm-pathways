@@ -1,5 +1,6 @@
 terraform {
-  required_version = ">= 1.9.0"
+  # 1.11 for the write-only value that writes a database URL with a password in it.
+  required_version = ">= 1.11.0"
 
   required_providers {
     azurerm = {

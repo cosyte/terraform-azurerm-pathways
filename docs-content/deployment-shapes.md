@@ -19,7 +19,10 @@ Every shape has these, from the [root module](./inputs-and-outputs.md):
   with `container_registry_server`, pulls your images. No password or key is handed to the engine.
 - **A Log Analytics workspace** the environments and the Key Vault's audit log write to.
 - **A PostgreSQL flexible server** with private access only and TLS required, and the `pathways`
-  database. Terraform generates its administrator password, which is therefore in the state.
+  database. Microsoft Entra authentication is on and password authentication off, with the managed
+  identity as an Entra administrator, so no password exists for the state to hold. A password is
+  opt-in and written only through write-only arguments: see
+  [What the state holds](./what-the-state-holds.md).
 - **A Key Vault** with RBAC authorization, purge protection and a network rule that denies by
   default. It holds the database URL and each master key you name; the app reads them through
   `secretRef`, never as plain values.

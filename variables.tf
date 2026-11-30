@@ -228,6 +228,11 @@ variable "environment_variables" {
     condition     = !contains(keys(var.environment_variables), "PATHWAYS_DATABASE_URL")
     error_message = "PATHWAYS_DATABASE_URL is set by the module from Key Vault; do not pass it as a plain variable."
   }
+
+  validation {
+    condition     = length(setintersection(keys(var.environment_variables), ["AZURE_CLIENT_ID", "PATHWAYS_DATABASE_AUTH"])) == 0
+    error_message = "AZURE_CLIENT_ID and PATHWAYS_DATABASE_AUTH are set by the module on the app and the migrate job (the identity's client id, and entra or password); do not pass them as plain variables."
+  }
 }
 
 variable "encryption_key_secrets" {
@@ -295,9 +300,14 @@ variable "postgres" {
   description = <<-EOT
     The PostgreSQL flexible server. It has private access only: delegated_subnet_id is a subnet
     delegated to Microsoft.DBforPostgreSQL/flexibleServers, and private_dns_zone_id a private DNS zone
-    ending in .postgres.database.azure.com linked to the virtual network. Password and Microsoft
-    Entra authentication are both on; entra_administrator, when set, makes that principal an Entra
-    administrator of the server. Null with existing_postgres, for a server you already run.
+    ending in .postgres.database.azure.com linked to the virtual network. Microsoft Entra
+    authentication is on and password authentication off: the engine and the migrate job sign in as
+    the module's managed identity, which is made an Entra administrator of the server, so no password
+    exists for the Terraform state to hold. entra_administrator, when set, makes that principal an
+    Entra administrator too. administrator_password_version, with postgres_administrator_password,
+    turns password authentication on beside Entra ID and the engine signs in with that password
+    instead; Terraform writes it again only when the number changes. Null with existing_postgres, for
+    a server you already run.
   EOT
   type = object({
     delegated_subnet_id            = string
@@ -314,6 +324,7 @@ variable "postgres" {
       principal_name = string
       principal_type = string
     }))
+    administrator_password_version = optional(number)
   })
   default = null
 
@@ -332,6 +343,29 @@ variable "postgres" {
   validation {
     condition     = var.postgres == null || try(var.postgres.entra_administrator == null, false) || contains(["User", "Group", "ServicePrincipal"], try(var.postgres.entra_administrator.principal_type, ""))
     error_message = "postgres.entra_administrator.principal_type must be User, Group or ServicePrincipal."
+  }
+
+  validation {
+    condition     = try(var.postgres.administrator_password_version, null) == null || try(var.postgres.administrator_password_version >= 1 && floor(var.postgres.administrator_password_version) == var.postgres.administrator_password_version, false)
+    error_message = "postgres.administrator_password_version must be a whole number, 1 or more: the password is written again only when it changes."
+  }
+}
+
+variable "postgres_administrator_password" {
+  description = <<-EOT
+    The database password, for when you need one: the value of an ephemeral azurerm_key_vault_secret
+    that reads it from a Key Vault you run. Set with postgres.administrator_password_version. It is
+    ephemeral: it reaches the server and the database-url secret only through write-only arguments,
+    so neither the plan nor the state holds it. Null, the default, keeps password authentication off.
+  EOT
+  type        = string
+  default     = null
+  ephemeral   = true
+  sensitive   = true
+
+  validation {
+    condition     = (var.postgres_administrator_password == null) == (try(var.postgres.administrator_password_version, null) == null)
+    error_message = "Set postgres_administrator_password and postgres.administrator_password_version together, or neither: the version turns password authentication on and the password is what it writes. With existing_postgres, the password is in the URL you put in the vault, so set neither."
   }
 }
 

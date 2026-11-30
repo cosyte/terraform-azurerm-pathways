@@ -64,13 +64,18 @@ run "an_existing_postgres_server_makes_no_server" {
     condition     = output.database_url_secret_name == "existing-database-url"
     error_message = "The app must read the database URL from the existing secret."
   }
+
+  assert {
+    condition     = module.container_apps.database_auth == "password"
+    error_message = "With existing_postgres the engine signs in with the URL you put in the vault, a password one."
+  }
 }
 
 run "the_module_server_writes_its_own_secret" {
   command = plan
 
   assert {
-    condition     = output.postgres.administrator_login == "pathways_admin"
+    condition     = output.postgres.database == "pathways"
     error_message = "With postgres the module must make the PostgreSQL server."
   }
 

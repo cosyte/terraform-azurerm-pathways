@@ -73,6 +73,62 @@ run "defaults_are_private_and_audited" {
   }
 }
 
+run "a_database_url_with_no_password_is_written_as_it_is" {
+  command = plan
+
+  assert {
+    condition     = azurerm_key_vault_secret.database_url[0].value == var.database_url && azurerm_key_vault_secret.database_url[0].value_wo_version == null
+    error_message = "With no database password, the URL must be written as the secret's value."
+  }
+}
+
+run "a_database_password_is_written_only_through_the_write_only_value" {
+  command = plan
+
+  variables {
+    database_url              = "postgres://pathways_admin@psql-pw-example.example.com:5432/pathways"
+    database_password         = "invented-example-password"
+    database_password_version = 2
+  }
+
+  assert {
+    condition     = azurerm_key_vault_secret.database_url[0].value == null && azurerm_key_vault_secret.database_url[0].value_wo_version == 2
+    error_message = "With a database password, the URL must be written only through the write-only value, so neither the plan nor the state holds it, and written again when the version changes."
+  }
+}
+
+run "refuses_a_database_password_with_no_version" {
+  command = plan
+
+  variables {
+    database_password = "invented-example-password"
+  }
+
+  expect_failures = [var.database_password_version]
+}
+
+run "refuses_a_database_password_version_with_no_password" {
+  command = plan
+
+  variables {
+    database_password_version = 1
+  }
+
+  expect_failures = [var.database_password_version]
+}
+
+run "refuses_a_database_url_that_already_holds_a_password" {
+  command = plan
+
+  variables {
+    database_url              = "postgres://pathways_admin:invented@psql-pw-example.example.com:5432/pathways"
+    database_password         = "invented-example-password"
+    database_password_version = 1
+  }
+
+  expect_failures = [var.database_password_version]
+}
+
 run "a_key_vault_reached_over_its_public_endpoint_needs_no_private_endpoint" {
   command = plan
 

@@ -17,7 +17,7 @@
     {
       "type": "category",
       "label": "Explanation",
-      "items": ["deployment-shapes", "limits-we-rely-on"]
+      "items": ["deployment-shapes", "limits-we-rely-on", "what-the-state-holds"]
     },
     {
       "type": "category",
