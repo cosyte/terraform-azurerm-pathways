@@ -17,7 +17,7 @@ The ones people meet first:
   Look the digest up after you push the image, and use the whole reference.
 - **Nothing could reach the Key Vault.** Set `key_vault.private_endpoint_subnet_id` and
   `key_vault.private_dns_zone_id`, or open the vault's public endpoint to named addresses. See
-  [Prepare the network](./prepare-the-network.md#how-you-apply).
+  [Prepare the network](./prepare-the-network.md#give-the-apply-a-way-into-the-key-vault).
 - **A public environment with no allowed ranges.** `internal_load_balancer_enabled = false` needs
   `ingress_allowed_cidrs`. See [Deployment shapes](./deployment-shapes.md#public-intake).
 - **A port Container Apps keeps for itself.** 80, 443 and 36985 cannot be MLLP ports, nor can

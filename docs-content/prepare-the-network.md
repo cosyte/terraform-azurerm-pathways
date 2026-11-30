@@ -55,7 +55,7 @@ the module creates the server and the endpoints: they register in the zones and 
 them. The complete example says so with `depends_on` on its module call. The plan refuses a database
 zone whose name does not end in `.postgres.database.azure.com`.
 
-## How senders reach the engine
+## Let senders reach the engine
 
 By default each slot's environment has an internal load balancer: a private address in its subnet,
 and no public address. The `slots` output gives it as `static_ip`. Senders on the virtual network,
@@ -67,7 +67,7 @@ Senders on the internet need a public environment, `internal_load_balancer_enabl
 then the plan refuses an empty `ingress_allowed_cidrs`: [Deployment shapes](./deployment-shapes.md#public-intake)
 says what that opens.
 
-## How you apply
+## Give the apply a way into the Key Vault
 
 The Key Vault denies every network by default, and the apply writes the database URL secret into
 it, so the machine that runs `terraform apply` needs a way in. Either run it inside the virtual
