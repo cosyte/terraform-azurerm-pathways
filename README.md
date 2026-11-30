@@ -230,7 +230,7 @@ The `database-url` secret signs in as that identity with no password in it, so n
 for the plan or the state to hold.
 
 The engine and the migrate job sign in with a Microsoft Entra ID token as that identity. That needs
-the first release of Pathways after 0.0.8, which takes `auth: entra` in a `storage.postgres` block. The module gives the app
+Pathways 0.0.9 or later, which takes `auth: entra` in a `storage.postgres` block. The module gives the app
 and the job `AZURE_CLIENT_ID` (the identity's client id) and `PATHWAYS_DATABASE_AUTH` (`entra`, or
 `password` when a password is on), so one `pathways.yaml` serves both:
 

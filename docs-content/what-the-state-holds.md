@@ -21,8 +21,8 @@ server, and the database URL signs in as it with no password:
 exists, so there is none for the state to hold.
 
 The engine and the migrate job sign in with a Microsoft Entra ID token as the identity, which needs
-the first release of Pathways after 0.0.8. The module gives the app and the job `AZURE_CLIENT_ID`, the identity's client
-id, and `PATHWAYS_DATABASE_AUTH`, `entra` by default or `password` when a password is on. Your
+Pathways 0.0.9 or later. The module gives the app and the job `AZURE_CLIENT_ID`, the identity's
+client id, and `PATHWAYS_DATABASE_AUTH`, `entra` by default or `password` when a password is on. Your
 `pathways.yaml` reads it:
 
 ```yaml
@@ -88,9 +88,9 @@ secret.
 
 ## What we have not solved
 
-- **An older engine cannot sign in.** A Pathways release before the first release of Pathways after 0.0.8, or a
-  `pathways.yaml` with no `auth` key, sends no token, and the server takes nothing else by default.
-  Upgrade the engine and set `auth` as shown above, or turn a password on.
+- **An older engine cannot sign in.** Pathways 0.0.8 or earlier, or a `pathways.yaml` with no
+  `auth` key, sends no token, and the server takes nothing else by default. Upgrade the engine and
+  set `auth` as shown above, or turn a password on.
 - **The engine's identity is an Entra administrator of the server.** That is the role the password
   administrator holds: the migrate job creates and alters the engine's tables. The module cannot
   create a narrower database role: that takes a connection to the server, which has private access

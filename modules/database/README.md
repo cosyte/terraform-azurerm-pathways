@@ -7,9 +7,8 @@ standby, and the `pathways` database.
 By default Microsoft Entra authentication is on and password authentication off: `engine_identity`
 is made an Entra administrator of the server, and the `database_url` output signs in as it with no
 password. No password exists, so the state holds none. The engine signs in with an Entra ID token
-from the first release of Pathways after 0.0.8 on, with `auth: entra` in its `storage.postgres` block. For a password
-instead, pass `administrator_password`, an
-ephemeral value such as one read from your own Key Vault with an ephemeral
+from Pathways 0.0.9 on, with `auth: entra` in its `storage.postgres` block. For a password instead,
+pass `administrator_password`, an ephemeral value such as one read from your own Key Vault with an ephemeral
 `azurerm_key_vault_secret`, and `administrator_password_version`. The password reaches the server
 only through a write-only argument, and `database_url` still holds none: give the password and its
 version to the `key_vault` module as `database_password` and `database_password_version`, which

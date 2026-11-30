@@ -6,7 +6,7 @@ What a caller must change:
 
 | Where | Before | Now | What to change |
 | --- | --- | --- | --- |
-| Root, `postgres` | Password and Entra authentication both on; Terraform generated the administrator password and kept it in the state | Entra authentication only; the managed identity `id-` + `name` is an Entra administrator and the engine signs in as it with no password; no password exists | Run the first release of Pathways after 0.0.8 or later, and add `auth: { env: PATHWAYS_DATABASE_AUTH, default: password }` to the `storage.postgres` block of `pathways.yaml`; the module sets `PATHWAYS_DATABASE_AUTH` and `AZURE_CLIENT_ID` on the app and the migrate job. Or turn a password on with the next row |
+| Root, `postgres` | Password and Entra authentication both on; Terraform generated the administrator password and kept it in the state | Entra authentication only; the managed identity `id-` + `name` is an Entra administrator and the engine signs in as it with no password; no password exists | Run Pathways 0.0.9 or later, and add `auth: { env: PATHWAYS_DATABASE_AUTH, default: password }` to the `storage.postgres` block of `pathways.yaml`; the module sets `PATHWAYS_DATABASE_AUTH` and `AZURE_CLIENT_ID` on the app and the migrate job. Or turn a password on with the next row |
 | Root, a password | Generated, in the state | Opt-in: `postgres.administrator_password_version` (a number) with `postgres_administrator_password` (ephemeral), written only through write-only arguments | Keep the password in a Key Vault you run, read it with `ephemeral "azurerm_key_vault_secret"`, pass its `value` and a version of 1; raise the version after you change the secret. On a server already applied, first copy the old password from the state into that secret, or set a new one |
 | Root, output `postgres.administrator_login` | Always `pathways_admin` | Null unless a password is on; the new `postgres.database_user` is the role the engine signs in as, and `postgres.database_auth` is `entra` or `password` | Read `database_user` where you read the login |
 | `modules/database` | `random_password`, the `hashicorp/random` provider, Terraform 1.9 | No generated password; Terraform 1.11 | Pass `engine_identity` (the identity's principal id and name), or `administrator_password` with `administrator_password_version` |
@@ -21,7 +21,7 @@ What a caller must change:
   signs in as it with no password. A password is opt-in, passed as an ephemeral value and written
   to the server and to the `database-url` secret only through write-only arguments. The app and the
   migrate job now always get `AZURE_CLIENT_ID` and `PATHWAYS_DATABASE_AUTH` (`entra` by default),
-  and the engine signs in with an Entra ID token from the first release of Pathways after 0.0.8 on, with `auth` read from
+  and the engine signs in with an Entra ID token from Pathways 0.0.9 on, with `auth` read from
   that variable in `pathways.yaml`; `examples/complete` sets it. A new output `name`
   on `modules/identity`. A new page, "What the state holds", says what the state still holds and
   what we have not solved.
