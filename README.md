@@ -183,8 +183,10 @@ MLLP and writes each to the partner's SFTP container.
     plaintext: true
   ```
 
-- `storage` set to `postgres`, which reads `PATHWAYS_DATABASE_URL` by default, with `tls` set: the
-  server refuses a connection without TLS.
+- `storage` set to `postgres`, which reads `PATHWAYS_DATABASE_URL` by default, with `tls` set (the
+  server refuses a connection without TLS) and `auth: { env: PATHWAYS_DATABASE_AUTH, default:
+  password }`, so the engine signs in with Microsoft Entra ID when the module says so. See
+  [Database sign-in and the state](#database-sign-in-and-the-state).
 - Each master key in the Key Vault under the name you give in `encryption_key_secrets`, before the
   app's revision starts. The module never generates or reads a key.
 
@@ -227,10 +229,21 @@ authentication is off, and the module's managed identity is an Entra administrat
 The `database-url` secret signs in as that identity with no password in it, so no password exists
 for the plan or the state to hold.
 
-**The engine cannot sign in with Entra ID yet.** Pathways reads its database URL once at start and
-does not ask Entra ID for a token, so with the default the engine and the migrate job cannot sign in
-to the server. Until it can, turn a password on. Keep the password in a Key Vault you run, read it
-with an ephemeral block in your own configuration, and pass its value:
+The engine and the migrate job sign in with a Microsoft Entra ID token as that identity. That needs
+the first release of Pathways after 0.0.8, which takes `auth: entra` in a `storage.postgres` block. The module gives the app
+and the job `AZURE_CLIENT_ID` (the identity's client id) and `PATHWAYS_DATABASE_AUTH` (`entra`, or
+`password` when a password is on), so one `pathways.yaml` serves both:
+
+```yaml
+storage:
+  postgres:
+    url: { env: PATHWAYS_DATABASE_URL }
+    tls: {}
+    auth: { env: PATHWAYS_DATABASE_AUTH, default: password }
+```
+
+When you need a password, keep it in a Key Vault you run, read it with an ephemeral block in your
+own configuration, and pass its value:
 
 ```hcl
 ephemeral "azurerm_key_vault_secret" "postgres_password" {

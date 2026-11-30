@@ -20,6 +20,19 @@ server, and the database URL signs in as it with no password:
 `postgres://id-pw-example@psql-pw-example.postgres.database.azure.com:5432/pathways`. No password
 exists, so there is none for the state to hold.
 
+The engine and the migrate job sign in with a Microsoft Entra ID token as the identity, which needs
+the first release of Pathways after 0.0.8. The module gives the app and the job `AZURE_CLIENT_ID`, the identity's client
+id, and `PATHWAYS_DATABASE_AUTH`, `entra` by default or `password` when a password is on. Your
+`pathways.yaml` reads it:
+
+```yaml
+storage:
+  postgres:
+    url: { env: PATHWAYS_DATABASE_URL }
+    tls: {}
+    auth: { env: PATHWAYS_DATABASE_AUTH, default: password }
+```
+
 When you need a password, keep it in a Key Vault you run, read it with an ephemeral block in your
 own configuration, and pass its value with a version number:
 
@@ -75,11 +88,9 @@ secret.
 
 ## What we have not solved
 
-- **The engine cannot sign in with Entra ID yet.** Pathways reads its database URL once when it
-  starts and sends the password in it, if there is one. It does not ask Microsoft Entra ID for an
-  access token. With the default, the server takes only Entra tokens, so the engine and the migrate
-  job cannot sign in until the engine can ask for a token as its managed identity. Until then, turn
-  a password on as shown above to run the engine on a server this module makes.
+- **An older engine cannot sign in.** A Pathways release before the first release of Pathways after 0.0.8, or a
+  `pathways.yaml` with no `auth` key, sends no token, and the server takes nothing else by default.
+  Upgrade the engine and set `auth` as shown above, or turn a password on.
 - **The engine's identity is an Entra administrator of the server.** That is the role the password
   administrator holds: the migrate job creates and alters the engine's tables. The module cannot
   create a narrower database role: that takes a connection to the server, which has private access

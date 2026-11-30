@@ -2,10 +2,16 @@
 # Every module can also be used on its own; its README says what it needs.
 
 locals {
+  # How the engine and the migrate job sign in to the database: with Microsoft Entra ID on a server
+  # the module makes with no password, and with the password otherwise (one you turn on, or the URL
+  # of a server you already run).
+  database_auth = var.postgres != null && try(var.postgres.administrator_password_version, null) == null ? "entra" : "password"
+
   tags = merge(var.tags, { "pathways-module" = "terraform-azurerm-pathways" })
 
   # With storage on, what the app's channels read: the identity to sign in as (Azure's default chain
   # reads AZURE_CLIENT_ID for a user-assigned identity), the account and the containers. Never a key.
+  # container_apps sets AZURE_CLIENT_ID on the app and the job with or without storage.
   storage_app_environment = merge(concat([{}], [
     for s in module.storage : merge(
       {
@@ -122,7 +128,9 @@ module "container_apps" {
   drain_seconds                      = var.drain_seconds
   cpu                                = var.cpu
   memory                             = var.memory
-  environment_variables              = merge(var.environment_variables, local.storage_app_environment)
+  environment_variables              = merge(var.environment_variables, { for k, v in local.storage_app_environment : k => v if k != "AZURE_CLIENT_ID" })
+  identity_client_id                 = module.identity.client_id
+  database_auth                      = local.database_auth
   encryption_key_secrets             = var.encryption_key_secrets
   container_registry_server          = var.container_registry_server
   app_start_args                     = var.app_start_args

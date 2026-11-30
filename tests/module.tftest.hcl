@@ -68,6 +68,11 @@ run "the_composition_plans_with_the_defaults" {
   }
 
   assert {
+    condition     = module.container_apps.database_auth == "entra" && output.postgres.database_auth == "entra"
+    error_message = "With no database password the app and the migrate job must sign in with Microsoft Entra ID."
+  }
+
+  assert {
     condition     = sort(keys(output.slots)) == tolist(["blue"])
     error_message = "The slots output must hold one entry per slot."
   }
@@ -381,6 +386,11 @@ run "a_database_password_is_opt_in_and_write_only" {
     condition     = module.database[0].administrator_login == "pathways_admin"
     error_message = "The password version must reach the database module."
   }
+
+  assert {
+    condition     = module.container_apps.database_auth == "password" && output.postgres.database_auth == "password"
+    error_message = "With a database password the app and the migrate job must sign in with it."
+  }
 }
 
 run "refuses_a_database_password_with_no_version" {
@@ -405,4 +415,14 @@ run "refuses_a_password_version_with_no_password" {
   }
 
   expect_failures = [var.postgres_administrator_password]
+}
+
+run "refuses_the_module_s_own_variables_as_plain_variables" {
+  command = plan
+
+  variables {
+    environment_variables = { PATHWAYS_DATABASE_AUTH = "password" }
+  }
+
+  expect_failures = [var.environment_variables]
 }

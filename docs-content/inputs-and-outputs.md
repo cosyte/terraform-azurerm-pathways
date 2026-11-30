@@ -381,6 +381,7 @@ The plan refuses a value that breaks one of these rules, with its message:
 
 - Each environment variable name must be letters, digits and underscores, not starting with a digit.
 - PATHWAYS\_DATABASE\_URL is set by the module from Key Vault; do not pass it as a plain variable.
+- AZURE\_CLIENT\_ID and PATHWAYS\_DATABASE\_AUTH are set by the module on the app and the migrate job (the identity's client id, and entra or password); do not pass them as plain variables.
 
 ### `existing_postgres`
 
@@ -776,7 +777,7 @@ The MLLP ports each slot exposes.
 
 ### `postgres`
 
-The PostgreSQL server's id, host name and database, the role the engine signs in as (database\_user: the managed identity's name, or pathways\_admin with a password), and the password administrator's login (null unless postgres.administrator\_password\_version is set). No output holds a password. Null with existing\_postgres: the module made no server.
+The PostgreSQL server's id, host name and database, the role the engine signs in as (database\_user: the managed identity's name, or pathways\_admin with a password), how it signs in (database\_auth: entra, or password with one), and the password administrator's login (null unless postgres.administrator\_password\_version is set). No output holds a password. Null with existing\_postgres: the module made no server.
 
 ### `slots`
 

@@ -22,3 +22,8 @@ output "mllp_ports" {
   description = "The MLLP ports each slot exposes."
   value       = var.mllp_ports
 }
+
+output "database_auth" {
+  description = "How the app and the migrate job sign in to the database, as PATHWAYS_DATABASE_AUTH gives it: password or entra."
+  value       = var.database_auth
+}

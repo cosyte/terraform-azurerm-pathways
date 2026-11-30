@@ -228,6 +228,11 @@ variable "environment_variables" {
     condition     = !contains(keys(var.environment_variables), "PATHWAYS_DATABASE_URL")
     error_message = "PATHWAYS_DATABASE_URL is set by the module from Key Vault; do not pass it as a plain variable."
   }
+
+  validation {
+    condition     = length(setintersection(keys(var.environment_variables), ["AZURE_CLIENT_ID", "PATHWAYS_DATABASE_AUTH"])) == 0
+    error_message = "AZURE_CLIENT_ID and PATHWAYS_DATABASE_AUTH are set by the module on the app and the migrate job (the identity's client id, and entra or password); do not pass them as plain variables."
+  }
 }
 
 variable "encryption_key_secrets" {

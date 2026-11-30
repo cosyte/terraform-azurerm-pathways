@@ -55,8 +55,17 @@ locals {
     local.collector_secrets,
   )
 
+  # Set on the engine and the migrate job alike: the identity Azure's default chain signs in as (a
+  # user-assigned identity needs its client id), and how Pathways signs in to the database, which
+  # pathways.yaml reads with auth: { env: PATHWAYS_DATABASE_AUTH, default: password }.
+  module_env = {
+    AZURE_CLIENT_ID        = var.identity_client_id
+    PATHWAYS_DATABASE_AUTH = var.database_auth
+  }
+
   app_env = concat(
     [{ name = "PATHWAYS_DATABASE_URL", secretRef = local.database_url_secret }],
+    [for name, value in local.module_env : { name = name, value = value }],
     [for env_name, k in local.key_secrets : { name = env_name, secretRef = k.app_secret_name }],
     [for name, value in var.environment_variables : { name = name, value = value }],
     local.collector ? [{ name = local.health_token_variable, secretRef = local.health_token_secret }] : [],
@@ -294,6 +303,14 @@ resource "azurerm_container_app_job" "migrate" {
       env {
         name        = "PATHWAYS_DATABASE_URL"
         secret_name = local.database_url_secret
+      }
+
+      dynamic "env" {
+        for_each = local.module_env
+        content {
+          name  = env.key
+          value = env.value
+        }
       }
 
       dynamic "env" {

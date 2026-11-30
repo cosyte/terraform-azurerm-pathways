@@ -6,19 +6,23 @@ What a caller must change:
 
 | Where | Before | Now | What to change |
 | --- | --- | --- | --- |
-| Root, `postgres` | Password and Entra authentication both on; Terraform generated the administrator password and kept it in the state | Entra authentication only; the managed identity `id-` + `name` is an Entra administrator and the engine signs in as it with no password; no password exists | The engine cannot ask Entra ID for a token yet, so to run it, turn a password on with the next row |
+| Root, `postgres` | Password and Entra authentication both on; Terraform generated the administrator password and kept it in the state | Entra authentication only; the managed identity `id-` + `name` is an Entra administrator and the engine signs in as it with no password; no password exists | Run the first release of Pathways after 0.0.8 or later, and add `auth: { env: PATHWAYS_DATABASE_AUTH, default: password }` to the `storage.postgres` block of `pathways.yaml`; the module sets `PATHWAYS_DATABASE_AUTH` and `AZURE_CLIENT_ID` on the app and the migrate job. Or turn a password on with the next row |
 | Root, a password | Generated, in the state | Opt-in: `postgres.administrator_password_version` (a number) with `postgres_administrator_password` (ephemeral), written only through write-only arguments | Keep the password in a Key Vault you run, read it with `ephemeral "azurerm_key_vault_secret"`, pass its `value` and a version of 1; raise the version after you change the secret. On a server already applied, first copy the old password from the state into that secret, or set a new one |
-| Root, output `postgres.administrator_login` | Always `pathways_admin` | Null unless a password is on; the new `postgres.database_user` is the role the engine signs in as | Read `database_user` where you read the login |
+| Root, output `postgres.administrator_login` | Always `pathways_admin` | Null unless a password is on; the new `postgres.database_user` is the role the engine signs in as, and `postgres.database_auth` is `entra` or `password` | Read `database_user` where you read the login |
 | `modules/database` | `random_password`, the `hashicorp/random` provider, Terraform 1.9 | No generated password; Terraform 1.11 | Pass `engine_identity` (the identity's principal id and name), or `administrator_password` with `administrator_password_version` |
 | `modules/database`, output `database_url` | Held the generated password; sensitive | Never holds a password; not sensitive | With a password, pass it to `modules/key_vault` as `database_password` with `database_password_version` |
+| `modules/container_apps` | `AZURE_CLIENT_ID` only through `environment_variables`, with storage on | New required `identity_client_id`, and `database_auth` (`password` by default, or `entra`): the app and the migrate job always get `AZURE_CLIENT_ID` and `PATHWAYS_DATABASE_AUTH`, and `environment_variables` refuses both names | Pass `identity_client_id`, and `database_auth = "entra"` for a server with Entra sign-in only; drop `AZURE_CLIENT_ID` from `environment_variables` |
+| Root, `environment_variables` | `AZURE_CLIENT_ID` refused only with storage on | `AZURE_CLIENT_ID` and `PATHWAYS_DATABASE_AUTH` always refused: the module sets both | Remove them |
 | `modules/key_vault` | `database_url` written as the secret's value; Terraform 1.9 | The same with no password; with `database_password` and `database_password_version`, the URL with the password is written through the write-only value; Terraform 1.11 | Pass a URL with no password, and the password as `database_password` |
 
 - The database password no longer enters the Terraform plan or state. By default there is none: the
   PostgreSQL server has Microsoft Entra authentication on and password authentication off, the
   module's managed identity is an Entra administrator of the server, and the `database-url` secret
   signs in as it with no password. A password is opt-in, passed as an ephemeral value and written
-  to the server and to the `database-url` secret only through write-only arguments. The engine does
-  not yet ask Entra ID for a token, so it needs the password to sign in today. A new output `name`
+  to the server and to the `database-url` secret only through write-only arguments. The app and the
+  migrate job now always get `AZURE_CLIENT_ID` and `PATHWAYS_DATABASE_AUTH` (`entra` by default),
+  and the engine signs in with an Entra ID token from the first release of Pathways after 0.0.8 on, with `auth` read from
+  that variable in `pathways.yaml`; `examples/complete` sets it. A new output `name`
   on `modules/identity`. A new page, "What the state holds", says what the state still holds and
   what we have not solved.
 - Alarms on the engine's own metrics, off by default (`alarms_enabled`): with it off the module plans

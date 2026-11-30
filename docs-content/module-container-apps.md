@@ -30,13 +30,25 @@ This page is generated from the code in `modules/container_apps/` by `scripts/do
 
 ## Inputs
 
-26 inputs, 8 of them required. The required ones come first, then the rest by name.
+28 inputs, 9 of them required. The required ones come first, then the rest by name.
 
 ### `database_url_secret_id`
 
 Required.
 
 The versionless id of the Key Vault secret that holds the engine's database URL. The app and the migrate job read it as PATHWAYS\_DATABASE\_URL.
+
+Type:
+
+```hcl
+string
+```
+
+### `identity_client_id`
+
+Required.
+
+The client id of the identity in identity\_id. The app and the migrate job get it as AZURE\_CLIENT\_ID, so Azure's default chain signs in as that user-assigned identity: for the database with Microsoft Entra ID, and for Blob Storage.
 
 Type:
 
@@ -188,6 +200,24 @@ number
 
 Default: `1`
 
+### `database_auth`
+
+Optional.
+
+How Pathways signs in to the database, given to the app and the migrate job as PATHWAYS\_DATABASE\_AUTH: password, with the login the database URL holds, or entra, with a Microsoft Entra ID token for the user the URL names. pathways.yaml reads it with auth: \{ env: PATHWAYS\_DATABASE\_AUTH, default: password \} in its storage.postgres block.
+
+Type:
+
+```hcl
+string
+```
+
+Default: `"password"`
+
+The plan refuses a value that breaks this rule, with this message:
+
+- database\_auth must be password or entra, the two ways Pathways signs in to PostgreSQL.
+
 ### `drain_seconds`
 
 Optional.
@@ -243,6 +273,7 @@ Default: `{}`
 The plan refuses a value that breaks one of these rules, with its message:
 
 - Each environment variable name must be letters, digits and underscores, not starting with a digit.
+- AZURE\_CLIENT\_ID and PATHWAYS\_DATABASE\_AUTH are set by the module, from identity\_client\_id and database\_auth; do not pass them as plain variables.
 - PATHWAYS\_DATABASE\_URL is set by the module from Key Vault; do not pass it as a plain variable.
 
 ### `http_port`
@@ -459,7 +490,11 @@ Default: `false`
 
 ## Outputs
 
-3 outputs, by name.
+4 outputs, by name.
+
+### `database_auth`
+
+How the app and the migrate job sign in to the database, as PATHWAYS\_DATABASE\_AUTH gives it: password or entra.
 
 ### `http_port`
 
