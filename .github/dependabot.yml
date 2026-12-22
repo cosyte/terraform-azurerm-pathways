@@ -1,4 +1,5 @@
-# Dependabot: the GitHub Actions in .github/workflows/, weekly, as one grouped pull request.
+# Dependabot: the GitHub Actions in .github/workflows/, weekly, as one grouped pull request,
+# with any major in a pull request of its own.
 #
 # The cooldown waits a day after a release before proposing it. Commit messages take the chore
 # prefix and the dependency scope, so a Dependabot title passes the pull request title check.
@@ -17,9 +18,14 @@ updates:
       interval: weekly
     cooldown:
       default-days: 1
+    # The group takes minor and patch updates only, so a major arrives in a pull request of its own
+    # and never holds the others back.
     groups:
       actions:
         patterns: ["*"]
+        update-types:
+          - minor
+          - patch
     ignore:
       - dependency-name: "cosyte/.github*"
     commit-message:
